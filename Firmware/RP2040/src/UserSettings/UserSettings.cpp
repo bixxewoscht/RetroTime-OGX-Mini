@@ -445,6 +445,10 @@ DeviceDriverType UserSettings::get_current_driver()
 
 HostInputSource UserSettings::get_input_source()
 {
+#ifdef CONFIG_RETROTIME_XBOX
+    // Upstream's non-GPIO path. Bluetooth runs independently on core 1.
+    return HostInputSource::USB;
+#else
     if (!input_source_loaded_)
     {
         uint8_t stored = 0;
@@ -455,6 +459,7 @@ HostInputSource UserSettings::get_input_source()
         input_source_loaded_ = true;
     }
     return current_input_source_;
+#endif
 }
 
 void UserSettings::store_input_source(HostInputSource source)

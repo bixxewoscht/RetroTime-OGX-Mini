@@ -28,6 +28,10 @@
 
 void DeviceManager::initialize_driver(  DeviceDriverType driver_type, 
                                         Gamepad(&gamepads)[MAX_GAMEPADS]) {
+#ifdef CONFIG_RETROTIME_XBOX
+    // Let the linker discard output drivers unreachable on this board.
+    driver_type = DeviceDriverType::XBOXOG;
+#endif
     //TODO: Put gamepad setup in the drivers themselves
     bool has_analog = false;
     current_driver_type_ = driver_type;

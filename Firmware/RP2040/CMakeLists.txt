@@ -231,6 +231,23 @@ elseif(OGXM_BOARD STREQUAL "RP2040_XIAO")
     set(EN_USB_HOST TRUE)
     set(EN_RGB TRUE)
 
+elseif(OGXM_BOARD STREQUAL "RETROTIME_XBOX")
+    # Pico 2 W radio/LED wiring, RP2354 in-package flash, no PIO host port.
+    set(PICO_BOARD pico2_w)
+    set(PICO_PLATFORM rp2350)
+    set(FLASH_SIZE_MB 2)
+    set(PICO_FLASH_SIZE_BYTES 2097152)
+    set(EN_BLUETOOTH TRUE)
+    set(EN_USB_HOST FALSE)
+    # The Bluetooth probe shares this helper with the wired driver.
+    list(APPEND SOURCES_BOARD ${SRC}/USBHost/HostDriver/GameSirCyclone2/GameSirCyclone2Trace.cpp)
+    if(NOT MAX_GAMEPADS EQUAL 1)
+        message(FATAL_ERROR "RETROTIME_XBOX supports one gamepad")
+    endif()
+    # Last 16 KiB are OGX NVS. Put the two 4 KiB BTstack banks just before it.
+    add_compile_definitions(CONFIG_OGXM_BOARD_PI_PICO2W=1 CONFIG_RETROTIME_XBOX=1
+        PICO_FLASH_BANK_STORAGE_OFFSET=0x1FA000 PICO_FLASH_BANK_TOTAL_SIZE=8192)
+
 elseif(OGXM_BOARD STREQUAL "RP2354")
     add_compile_definitions(CONFIG_OGXM_BOARD_RP2354=1)
     set(EN_BLUETOOTH TRUE)
@@ -257,6 +274,10 @@ endif()
 #     combos disabled, mode locked. If OGXM_FIXED_DRIVER_ALLOW_COMBOS=ON: default is this mode, combos still work.
 set(OGXM_FIXED_DRIVER "" CACHE STRING "Default/lock output mode. One of: XINPUT, DINPUT, XBOXOG, XBOXOG_SB, XBOXOG_XR, SWITCH, WIIU, WII, PS3, PSCLASSIC, WEBAPP, PS1PS2, GAMECUBE, DREAMCAST, N64, PS4, STEAM. Empty = combos enabled.")
 set(OGXM_FIXED_DRIVER_ALLOW_COMBOS OFF CACHE BOOL "If OGXM_FIXED_DRIVER is set: ON = use it as default but allow combos to change mode; OFF = lock to that mode, combos disabled.")
+if(OGXM_BOARD STREQUAL "RETROTIME_XBOX")
+    set(OGXM_FIXED_DRIVER XBOXOG)
+    set(OGXM_FIXED_DRIVER_ALLOW_COMBOS OFF)
+endif()
 if(OGXM_FIXED_DRIVER)
     add_compile_definitions(CONFIG_OGXM_FIXED_DRIVER=1)
     # WII is build-only: no combos to switch into or out of Wii.
@@ -500,7 +521,9 @@ add_compile_definitions(FIRMWARE_VERSION="${FW_VERSION}")
 add_compile_definitions(OGXM_BOARD_NAME="${OGXM_BOARD}")
 # panic() records the message for the diagnostics and reboots (Diagnostics/CrashHandler.cpp).
 add_compile_definitions(PICO_PANIC_FUNCTION=ogxm_panic)
-add_compile_definitions(PICO_FLASH_SIZE_BYTES=${FLASH_SIZE_MB}*1024*1024)
+if(NOT OGXM_BOARD STREQUAL "RETROTIME_XBOX")
+    add_compile_definitions(PICO_FLASH_SIZE_BYTES=${FLASH_SIZE_MB}*1024*1024)
+endif()
 add_compile_definitions(NVS_SECTORS=4)
 
 # Check for DVD dongle firmware
@@ -536,6 +559,12 @@ project(${FW_NAME} C CXX ASM)
 pico_sdk_init()
 
 add_executable(${FW_NAME} ${SOURCES_BOARD})
+if(OGXM_BOARD STREQUAL "RETROTIME_XBOX")
+    target_link_options(${FW_NAME} PRIVATE "LINKER:-T,${CMAKE_CURRENT_LIST_DIR}/retrotime.ld")
+    # Keep picotool's E10 workaround in a dedicated sector, away from settings.
+    set_property(TARGET ${FW_NAME} PROPERTY PICOTOOL_EXTRA_UF2_ARGS "--abs-block;0x101F9F00")
+    set_property(TARGET ${FW_NAME} APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/retrotime.ld)
+endif()
 
 set(BUILD_STR "")
 
@@ -545,7 +574,7 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 
     # Pico W/2W: use UART1 on GP4 (TX) / GP5 (RX) - valid UART pins, avoids PIO USB (GP0/1) in Wii mode
     # Note: GP10/11 are not valid UART pins on RP2040/RP2350
-    if(OGXM_BOARD STREQUAL "PI_PICOW" OR OGXM_BOARD STREQUAL "PI_PICO2W" OR OGXM_BOARD STREQUAL "RP2354")
+    if(OGXM_BOARD STREQUAL "PI_PICOW" OR OGXM_BOARD STREQUAL "PI_PICO2W" OR OGXM_BOARD STREQUAL "RP2354" OR OGXM_BOARD STREQUAL "RETROTIME_XBOX")
         set(TX_PIN 4)
         set(RX_PIN 5)
     else()
