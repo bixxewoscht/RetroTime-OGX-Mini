@@ -1,27 +1,3 @@
-# RetroTime XBOX BT adapter
-
-The RetroTime firmware connects one Bluetooth controller to an original Xbox. The adapter uses fixed Xbox output and accepts Bluetooth input only.
-
-## First release compatibility
-
-**Compatible PCB — XBOX BT v1.1 (08.2026).** Check the version and date printed on your PCB before flashing. This release uses the original status LED connection. A future PCB revision will move the LED to a different GPIO. Use the firmware listed for your PCB revision so the status LED works correctly.
-
-| Bluetooth controller | Test status on XBOX BT v1.1 |
-| --- | --- |
-| Xbox One (Bluetooth models) | Verified with Test08 |
-| Xbox Series X\|S | Verified with Test08 |
-| Sony DualSense (PS5) | Verified with Test08 |
-| Nintendo Switch 2 Pro Controller | Verified with Test08 |
-| Nintendo Switch Pro Controller | Upstream support retained, untested on this adapter |
-| Sony DualShock 4 (PS4) | Upstream support retained, untested on this adapter |
-| Other Bluetooth gamepads supported by OGX-Mini at the fork point | Upstream support retained, untested on this adapter |
-
-These results apply to the controllers tested with the Test08 development firmware. Other hardware revisions, controller firmware versions and third-party models may behave differently.
-
-The original OGX-Mini documentation follows. Its additional console modes and wired controller options apply to other builds.
-
----
-
 # OGX-Mini 2026
 
 **Support development** — If this firmware helps you, consider **[donating on Ko-fi](https://ko-fi.com/megacadedev)**. Donations fund hardware I can test on (see [Support policy](#support-policy)).
